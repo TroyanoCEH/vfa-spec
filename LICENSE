@@ -1,0 +1,9 @@
+Apache License 2.0 applies to the reference implementation (reference/, tests/).
+CC BY 4.0 applies to the specification (SPEC.md, README.md, schema/, examples/).
+
+Full texts:
+  Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0
+  CC BY 4.0:  https://creativecommons.org/licenses/by/4.0/
+
+VFA is intended for donation to a neutral standards body. No party holds or
+will assert exclusive rights over the format.
