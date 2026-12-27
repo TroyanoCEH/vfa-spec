@@ -2,7 +2,7 @@
 
 **A portable, machine-verifiable record that a security finding was actually validated.**
 
-Spec version 0.1.0 (draft) · Specification CC BY 4.0 · Reference implementation Apache 2.0
+Spec version 0.1.1 (draft) · Specification CC BY 4.0 · Reference implementation Apache 2.0
 
 ---
 
@@ -79,10 +79,10 @@ python3 reference/verify_vfa.py \
 ```
 ✓ PASS  examples/confirmed-path-traversal.json
     verdict: computed=confirmed  asserted=confirmed
-    level:   L2
+    level:   L2  (signature assumed, not verified)
 ```
 
-Run the full suite, including seven adversarial cases that must all fail:
+Run the full suite, including the adversarial cases that must all fail:
 
 ```bash
 ./tests/run.sh
@@ -91,7 +91,7 @@ Run the full suite, including seven adversarial cases that must all fail:
 ## What it catches
 
 The negative suite models a producer who lies in the fields rather than in
-prose. All seven are caught structurally:
+prose. All of them are caught structurally:
 
 | Case | Caught by |
 |---|---|
@@ -102,6 +102,13 @@ prose. All seven are caught structurally:
 | Claims blind verification but self-verified | `E-V2-2` |
 | A refutation succeeded but still asserts confirmed | `E-VERDICT-1` |
 | Non-default config without testing for lab artifacts | `E-T1-1` |
+| Asserts L3 from inside its own predicate | `E-ENV-7` |
+| Claims blind verification but hides who did the discovery | `E-V2-4` |
+| Disguises the same identity with invisible characters | `E-V2-2` |
+| Waives reachability or impact as not applicable | `E-RA-2` |
+| Fills a mandatory method with blank space | `E-REF-6` |
+| Claims a retest without naming the fix | `E-RET-2` |
+| Repeats a key so two parsers read different verdicts | `E-PARSE` |
 
 ## Conformance levels
 
@@ -170,5 +177,5 @@ examples/
   needs-validation-partial.json      honest partial work, correctly described
 tests/
   run.sh                             positive + adversarial suite
-  negative/                          seven cases that must all fail
+  negative/                          adversarial cases that must all fail
 ```

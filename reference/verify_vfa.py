@@ -22,12 +22,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-SPEC_VERSION = "0.1.0"
+SPEC_VERSION = "0.1.1"
 PREDICATE_TYPE = "https://vfa.dev/VerifiedFinding/v0.1"
 STATEMENT_TYPE = "https://in-toto.io/Statement/v1"
 
@@ -46,6 +48,10 @@ MANDATORY_HYPOTHESES = {"nonexistent-referent", "unreachable", "impact-overclaim
 
 # R3, R4, R5, R7 — may be skipped with a rationale (Constraint R-C)
 OPTIONAL_HYPOTHESES = set(ALL_HYPOTHESES) - MANDATORY_HYPOTHESES
+
+PREDICATE_FIELDS = {"finding", "target", "reachability", "refutation", "reproduction",
+                    "retest", "coverage", "provenance", "verdict"}
+OBJECT_FIELDS = PREDICATE_FIELDS - {"verdict"}
 
 HYPOTHESIS_IDS = {h: f"R{i + 1}" for i, h in enumerate(ALL_HYPOTHESES)}
 
@@ -70,6 +76,34 @@ class Result:
         self.warnings.append(f"[{code}] {msg}")
 
 
+def filled(value: Any) -> bool:
+    """True only for a string with visible content; whitespace is not evidence of work."""
+    return isinstance(value, str) and bool(canonical_id(value))
+
+
+def canonical_id(value: Any) -> str:
+    """Identity comparison form: NFKC, no invisible characters or whitespace, casefolded."""
+    if not isinstance(value, str):
+        return ""
+    text = unicodedata.normalize("NFKC", value)
+    return "".join(c for c in text if unicodedata.category(c)[0] not in "CZ").casefold()
+
+
+def is_count(value: Any) -> bool:
+    """A non-negative integer. JSON booleans are ints in Python and are not counts."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Two parsers may keep different copies of a repeated key, so repeated keys are refused."""
+    out: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in out:
+            raise ValueError(f"duplicate key {key!r}")
+        out[key] = value
+    return out
+
+
 # --------------------------------------------------------------------------
 # Structural checks
 # --------------------------------------------------------------------------
@@ -85,7 +119,10 @@ def check_envelope(doc: dict[str, Any], r: Result) -> dict[str, Any] | None:
         r.err("E-ENV-3", "subject must be a non-empty array")
     else:
         for i, s in enumerate(subjects):
-            if not isinstance(s, dict) or not s.get("name"):
+            if not isinstance(s, dict):
+                r.err("E-ENV-4", f"subject[{i}] is not an object")
+                continue
+            if not filled(s.get("name")):
                 r.err("E-ENV-4", f"subject[{i}] missing name")
             digest = s.get("digest")
             if not isinstance(digest, dict) or not digest:
@@ -95,26 +132,32 @@ def check_envelope(doc: dict[str, Any], r: Result) -> dict[str, Any] | None:
     if not isinstance(pred, dict):
         r.err("E-ENV-6", "predicate missing or not an object")
         return None
+    for name in sorted(set(pred) - PREDICATE_FIELDS):
+        r.err("E-ENV-7", f"unknown predicate field {name!r}")
+    for name in sorted(OBJECT_FIELDS & set(pred)):
+        if not isinstance(pred[name], dict):
+            r.err("E-ENV-8", f"predicate.{name} must be an object")
+            return None
     return pred
 
 
 def check_schema(doc: dict[str, Any], schema_path: Path | None, r: Result) -> None:
-    """Optional strict JSON Schema pass. Degrades to a warning if unavailable."""
+    """Optional strict JSON Schema pass. If requested and not possible, it fails closed."""
     if schema_path is None:
         return
     try:
         import jsonschema  # type: ignore
     except ImportError:
-        r.warn("W-SCHEMA-1", "jsonschema not installed; structural checks only "
-                             "(pip install jsonschema for full validation)")
+        r.err("E-SCHEMA-1", "--schema was requested but jsonschema is not installed "
+                            "(pip install jsonschema)")
         return
     try:
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
     except Exception as exc:  # noqa: BLE001
-        r.warn("W-SCHEMA-2", f"could not read schema: {exc}")
+        r.err("E-SCHEMA-2", f"could not read schema: {exc}")
         return
     validator = jsonschema.Draft202012Validator(schema)
-    for e in sorted(validator.iter_errors(doc), key=lambda x: list(x.path)):
+    for e in sorted(validator.iter_errors(doc), key=lambda x: [str(p) for p in x.path]):
         loc = "/".join(str(p) for p in e.path) or "<root>"
         r.err("E-SCHEMA", f"{loc}: {e.message}")
 
@@ -135,7 +178,7 @@ def index_attempts(refutation: dict[str, Any], r: Result) -> dict[str, dict[str,
             r.err("E-REF-2", f"refutation.attempts[{i}] is not an object")
             continue
         h = a.get("hypothesis")
-        if h not in ALL_HYPOTHESES:
+        if not isinstance(h, str) or h not in ALL_HYPOTHESES:
             r.err("E-REF-3", f"refutation.attempts[{i}] unknown hypothesis {h!r}")
             continue
         if h in by_hyp:
@@ -160,29 +203,29 @@ def check_refutation(by_hyp: dict[str, dict[str, Any]], r: Result) -> None:
             continue
 
         if attempted:
-            if not a.get("method"):
+            if not filled(a.get("method")):
                 r.err("E-REF-6", f"{hid}: attempted is true but method is missing")
             outcome = a.get("outcome")
             if outcome not in ("refuted", "survived", "not_applicable"):
                 r.err("E-REF-7", f"{hid}: attempted is true but outcome is {outcome!r}")
-            if outcome == "not_applicable" and not a.get("rationale"):
+            if outcome == "not_applicable" and not filled(a.get("rationale")):
                 r.err("E-REF-8", f"{hid}: outcome not_applicable requires a rationale")
-            if not a.get("evidence_ref"):
+            if not filled(a.get("evidence_ref")):
                 r.warn("W-REF-1", f"{hid}: no evidence_ref supplied")
         else:
             # Constraints R-A / R-B: mandatory hypotheses cannot be skipped
             if h in MANDATORY_HYPOTHESES:
                 r.err("E-RA-1", f"{hid} ({h}) is mandatory and MUST be attempted")
-            elif not a.get("rationale"):
+            elif not filled(a.get("rationale")):
                 r.err("E-RC-2", f"{hid}: not attempted, so a rationale is required")
             if a.get("outcome") is not None:
                 r.err("E-REF-9", f"{hid}: attempted is false but an outcome is asserted")
 
-    # R1 specifically may never be waived as not_applicable (Constraint R-A)
-    r1 = by_hyp.get("nonexistent-referent")
-    if r1 and r1.get("outcome") == "not_applicable":
-        r.err("E-RA-2", "R1 (nonexistent-referent) may not be not_applicable; "
-                        "it must be survived or refuted")
+    # Constraints R-A / R-B: a mandatory hypothesis may not be waived as not_applicable
+    for h in ALL_HYPOTHESES:
+        if h in MANDATORY_HYPOTHESES and by_hyp.get(h, {}).get("outcome") == "not_applicable":
+            r.err("E-RA-2", f"{HYPOTHESIS_IDS[h]} ({h}) may not be not_applicable; "
+                            "it must be survived or refuted")
 
 
 def check_reproduction(repro: dict[str, Any], r: Result) -> None:
@@ -190,8 +233,8 @@ def check_reproduction(repro: dict[str, Any], r: Result) -> None:
     successes = repro.get("successes")
     deterministic = repro.get("deterministic")
 
-    if not isinstance(attempts, int) or not isinstance(successes, int):
-        r.err("E-REP-1", "reproduction.attempts and .successes must be integers")
+    if not is_count(attempts) or not is_count(successes):
+        r.err("E-REP-1", "reproduction.attempts and .successes must be non-negative integers")
         return
     if successes > attempts:
         r.err("E-REP-2", f"successes ({successes}) exceeds attempts ({attempts})")
@@ -200,7 +243,34 @@ def check_reproduction(repro: dict[str, Any], r: Result) -> None:
         r.err("E-P2-1", "deterministic is true but successes < attempts")
 
 
+def check_retest(retest: dict[str, Any], r: Result) -> None:
+    performed = retest.get("performed")
+    if not isinstance(performed, bool):
+        r.err("E-RET-1", "retest.performed must be a boolean")
+    elif performed:
+        if not filled(retest.get("fix_reference")):
+            r.err("E-RET-2", "retest.performed is true but fix_reference is missing")
+        if retest.get("outcome") not in ("mitigated", "not_mitigated", "partially_mitigated"):
+            r.err("E-RET-3", "retest.performed is true but outcome is missing or invalid")
+
+
+def check_subject(doc: dict[str, Any], target: dict[str, Any], r: Result) -> None:
+    """For source targets pinned to a hash, the signed subject should carry that same hash."""
+    version = target.get("version")
+    if target.get("kind") != "source" or not isinstance(version, str):
+        return
+    if not re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", version):
+        return
+    digests = {str(d).lower() for s in doc.get("subject") or [] if isinstance(s, dict)
+               and isinstance(s.get("digest"), dict) for d in s["digest"].values()}
+    if version.lower() not in digests:
+        r.warn("W-SUB-1", "subject digest does not match target.version; the signature "
+                          "may cover a different target than the finding describes")
+
+
 def check_target(target: dict[str, Any], by_hyp: dict[str, Any], r: Result) -> None:
+    if not isinstance(target.get("default_configuration"), bool):
+        r.err("E-T1-2", "target.default_configuration must be a boolean")
     # Constraint T-1
     if target.get("default_configuration") is False:
         a = by_hyp.get("environment-artifact")
@@ -211,6 +281,9 @@ def check_target(target: dict[str, Any], by_hyp: dict[str, Any], r: Result) -> N
 
 def check_provenance(prov: dict[str, Any], r: Result) -> None:
     phases = prov.get("phases") or {}
+    if not isinstance(phases, dict):
+        r.err("E-V1-3", "provenance.phases must be an object")
+        phases = {}
     machine_like = {
         name for name, p in phases.items()
         if isinstance(p, dict) and p.get("actor") in ("machine", "hybrid")
@@ -223,23 +296,24 @@ def check_provenance(prov: dict[str, Any], r: Result) -> None:
         r.err("E-V1-2", "ai_assisted is true but no phases are declared")
 
     iv = prov.get("independent_verification") or {}
+    if not isinstance(iv, dict):
+        r.err("E-V2-3", "provenance.independent_verification must be an object")
+        return
     if iv.get("performed") and iv.get("blind") is True:
-        verifier = (iv.get("verifier") or "").strip()
+        verifier = canonical_id(iv.get("verifier"))
         if not verifier:
             r.err("E-V2-1", "blind independent verification requires a verifier identity")
-        else:
-            # Constraint V-2: blind verifier distinct from discovery/exploitation actors
-            generators = set()
-            for name in ("discovery", "exploitation"):
-                p = phases.get(name)
-                if isinstance(p, dict):
-                    for key in ("identity", "tool"):
-                        val = (p.get(key) or "").strip()
-                        if val:
-                            generators.add(val.casefold())
-            if verifier.casefold() in generators:
-                r.err("E-V2-2", f"blind verifier {verifier!r} also appears as a "
-                                "discovery/exploitation generator; blindness is not possible")
+            return
+        # Constraint V-2: distinct from, and comparable with, discovery/exploitation actors
+        for name in ("discovery", "exploitation"):
+            p = phases.get(name)
+            p = p if isinstance(p, dict) else {}
+            if not filled(p.get("identity")):
+                r.err("E-V2-4", f"blind verification is claimed but phases.{name}.identity is "
+                                "missing, so distinctness cannot be checked")
+            if verifier in {canonical_id(p.get("identity")), canonical_id(p.get("tool"))}:
+                r.err("E-V2-2", f"blind verifier {iv.get('verifier')!r} also appears as the "
+                                f"{name} generator; blindness is not possible")
 
 
 def check_severity(finding: dict[str, Any], verdict: str | None, r: Result) -> None:
@@ -284,7 +358,7 @@ def derive_verdict(pred: dict[str, Any], by_hyp: dict[str, dict[str, Any]]) -> s
     all_accounted = all(h in by_hyp for h in ALL_HYPOTHESES)
 
     optional_justified = all(
-        by_hyp.get(h, {}).get("attempted") is True or bool(by_hyp.get(h, {}).get("rationale"))
+        by_hyp.get(h, {}).get("attempted") is True or filled(by_hyp.get(h, {}).get("rationale"))
         for h in OPTIONAL_HYPOTHESES
     )
 
@@ -292,8 +366,8 @@ def derive_verdict(pred: dict[str, Any], by_hyp: dict[str, dict[str, Any]]) -> s
     attempts = repro.get("attempts")
     successes = repro.get("successes")
     repro_ok = (
-        isinstance(attempts, int)
-        and isinstance(successes, int)
+        is_count(attempts)
+        and is_count(successes)
         and attempts >= 3
         and successes == attempts
     )
@@ -311,8 +385,8 @@ def derive_level(pred: dict[str, Any], r: Result, signed: bool) -> str:
         return "unsigned-conformant"
     prov = pred.get("provenance") or {}
     iv = prov.get("independent_verification") or {}
-    if pred.get("_recipient_countersigned") is True:
-        return "L3"
+    # L3 needs the recipient's counter-signature, which lives in the envelope.
+    # It can never be derived from, or asserted by, the predicate.
     if iv.get("performed") is True and iv.get("blind") is True:
         return "L2"
     return "L1"
@@ -325,9 +399,13 @@ def derive_level(pred: dict[str, Any], r: Result, signed: bool) -> str:
 def verify(path: Path, schema_path: Path | None, assume_signed: bool) -> Result:
     r = Result(path=str(path))
     try:
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
     except Exception as exc:  # noqa: BLE001
         r.err("E-PARSE", f"could not parse JSON: {exc}")
+        return r
+
+    if not isinstance(doc, dict):
+        r.err("E-ENV-0", "document must be a JSON object")
         return r
 
     # A DSSE envelope wraps the statement in base64 under "payload".
@@ -347,8 +425,11 @@ def verify(path: Path, schema_path: Path | None, assume_signed: bool) -> Result:
     check_target(pred.get("target") or {}, by_hyp, r)
     check_provenance(pred.get("provenance") or {}, r)
 
-    if isinstance(pred.get("coverage"), dict):
+    check_subject(doc, pred.get("target") or {}, r)
+    if "coverage" in pred:
         check_coverage(pred["coverage"], r)
+    if "retest" in pred:
+        check_retest(pred["retest"], r)
 
     asserted = pred.get("verdict")
     computed = derive_verdict(pred, by_hyp)
@@ -370,7 +451,8 @@ def render(r: Result, verbose: bool) -> None:
     mark = "✓" if r.ok else "✗"
     print(f"{mark} {status}  {r.path}")
     print(f"    verdict: computed={r.computed_verdict}  asserted={r.asserted_verdict}")
-    print(f"    level:   {r.level}")
+    note = "  (signature assumed, not verified)" if r.level in ("L1", "L2") else ""
+    print(f"    level:   {r.level}{note}")
     for e in r.errors:
         print(f"    ERROR   {e}")
     if verbose or r.ok:

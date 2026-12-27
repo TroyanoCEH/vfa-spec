@@ -137,10 +137,10 @@
           ]
         },
         "attempted": { "type": "boolean" },
-        "method": { "type": "string" },
+        "method": { "type": "string", "pattern": "\\S" },
         "outcome": { "enum": ["refuted", "survived", "not_applicable"] },
         "evidence_ref": { "type": "string" },
-        "rationale": { "type": "string" }
+        "rationale": { "type": "string", "pattern": "\\S" }
       }
     },
 
@@ -164,7 +164,9 @@
         "performed": { "type": "boolean" },
         "fix_reference": { "type": "string" },
         "outcome": { "enum": ["mitigated", "not_mitigated", "partially_mitigated"] }
-      }
+      },
+      "if": { "properties": { "performed": { "const": true } }, "required": ["performed"] },
+      "then": { "required": ["fix_reference", "outcome"] }
     },
 
     "coverage": {

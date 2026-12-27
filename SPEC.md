@@ -1,8 +1,8 @@
 # Verified Finding Attestation (VFA)
 
-**Version:** 0.1.0 (Draft)
+**Version:** 0.1.1 (Draft)
 **Status:** Working Draft — not yet a standard
-**Date:** 2026-12-22
+**Date:** 2026-12-27
 
 ---
 
@@ -100,7 +100,8 @@ DSSE. A VFA that is schema-valid and logically consistent but unsigned is
 (Section 7).
 
 The `subject` MUST identify the target of the finding, not the report. For
-source targets the digest SHOULD be the commit hash; for deployed targets it
+source targets the digest SHOULD be the commit hash (key `gitCommit` for a Git
+commit, `sha256` for a content hash) and SHOULD equal `target.version`; for deployed targets it
 SHOULD be a digest over the normalized target descriptor in
 `predicate.target`.
 
@@ -252,6 +253,12 @@ declares `machine` or `hybrid`.
 MUST NOT be the same identity as any `machine` or `human` generator declared in
 `phases` for `discovery` or `exploitation`.
 
+**Constraint V-3.** If `independent_verification.blind` is `true`, `phases` MUST
+declare a non-empty `identity` for both `discovery` and `exploitation`. An
+omitted identity would make V-2 unverifiable. Identities are compared after
+Unicode NFKC normalization, removal of whitespace and invisible characters, and
+case folding.
+
 Blindness matters. A verifier that sees the generating agent's reasoning
 inherits its errors; this is the mechanism by which confident fabrications pass
 self-review.
@@ -288,7 +295,8 @@ machine-generated noise fails here, at near-zero cost to the recipient, because
 a producer who cannot cite a line number in a real file cannot produce a
 conformant R1.
 
-**Constraint R-B.** `R2` and `R6` MUST be attempted for every finding.
+**Constraint R-B.** `R2` and `R6` MUST be attempted for every finding, with
+`outcome` of `survived` or `refuted`. `not_applicable` is not permitted.
 
 Together R1, R2, and R6 establish: the thing exists, an attacker can get to it,
 and reaching it does something. A finding that cannot clear those three is not
@@ -345,6 +353,9 @@ A recipient sets intake policy by level.
 | **L1** | Self-attested | Schema-valid, logically consistent per Section 6, DSSE-signed by the producer. |
 | **L2** | Independently verified | L1, plus `provenance.independent_verification.performed == true` with `blind == true`, and a verifier identity distinct per Constraint V-2. |
 | **L3** | Recipient-reproduced | L2, plus a counter-signature from the recipient over the same subject digest. |
+
+L3 depends on a second signature in the envelope. A verifier MUST NOT derive it
+from any field of the predicate, and MUST reject unknown predicate fields.
 
 L3 is terminal: once a recipient counter-signs, the attestation becomes
 evidence that the finding was accepted, suitable for advisory records and
@@ -403,6 +414,11 @@ doing the work honestly, which is the only equilibrium available.
 3. What is the right transparency-log posture — should VFAs be publishable to
    Rekor before disclosure, given that the attestation leaks target identity?
 4. Should L3 counter-signature carry a dispute mechanism for later invalidation?
+5. Should R7 stop forcing `rejected`? A real, reproduced weakness that is already
+   disclosed or fixed upstream currently receives the same verdict as a
+   fabricated one. Validity and novelty may need separate fields.
+6. Should `evidence_ref` carry a digest? A bare pointer does not bind the
+   signature to the evidence, which can change after signing.
 
 ---
 

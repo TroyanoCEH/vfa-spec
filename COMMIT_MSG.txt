@@ -1,11 +1,6 @@
-VFA v0.1.0 — Verified Finding Attestation
+VFA v0.1.1 — harden the reference verifier
 
-Open, machine-verifiable attestation that a security finding was actually
-validated. Built as an in-toto predicate in a DSSE envelope.
-
-- SPEC.md: normative specification (7 canonical refutation hypotheses,
-  mechanical verdict derivation, L1/L2/L3 conformance levels)
-- schema/: JSON Schema Draft 2020-12
-- reference/verify_vfa.py: reference verifier, no required dependencies
-- examples/: confirmed, rejected (fabricated), and needs_validation cases
-- tests/: 3 positive + 7 adversarial cases, all passing
+Closes gaps that let a self-asserted L3, an unverifiable blind review, waived
+mandatory hypotheses and other inconsistent attestations pass as conformant.
+Adds eleven adversarial cases and checks each one individually.
+See CHANGELOG.md.

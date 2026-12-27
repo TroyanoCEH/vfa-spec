@@ -15,10 +15,20 @@ fi
 
 echo
 echo "=== NEGATIVE: adversarial attestations (expect every one to FAIL) ==="
-if $V tests/negative/*.json; then
-    echo "!! negative suite FAILED — a non-conformant attestation was accepted"; fail=1
-else
+# One at a time: a single rejection must not hide an attestation that was accepted.
+accepted=0
+for f in tests/negative/*.json; do
+    out=$($V "$f" 2>&1); rc=$?
+    if [ "$rc" -eq 1 ] && ! grep -q Traceback <<<"$out"; then
+        echo "rejected  $f"
+    else
+        echo "!! ACCEPTED OR CRASHED (exit $rc)  $f"; accepted=1
+    fi
+done
+if [ "$accepted" -eq 0 ]; then
     echo "negative suite OK — all adversarial cases rejected"
+else
+    echo "!! negative suite FAILED"; fail=1
 fi
 
 echo
