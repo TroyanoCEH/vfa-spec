@@ -1,6 +1,6 @@
 # Verified Finding Attestation (VFA)
 
-**Version:** 0.1.1 (Draft)
+**Version:** 0.2.0 (Draft)
 **Status:** Working Draft — not yet a standard
 **Date:** 2026-12-27
 
@@ -84,7 +84,7 @@ envelope.
   "subject": [
     { "name": "<target identifier>", "digest": { "sha256": "<hex>" } }
   ],
-  "predicateType": "https://vfa.dev/VerifiedFinding/v0.1",
+  "predicateType": "https://github.com/TroyanoCEH/vfa-spec/VerifiedFinding/v0.2",
   "predicate": { ... }
 }
 ```
@@ -94,8 +94,15 @@ transparency-log, and key-distribution ecosystem (Sigstore, cosign) already
 deployed for SLSA provenance. Producers that already sign artifacts sign VFAs
 with the same tooling and no new key management.
 
-Signature verification is out of scope for this document and is delegated to
-DSSE. A VFA that is schema-valid and logically consistent but unsigned is
+The `predicateType` is an identifier under a namespace the project controls. It
+will change once, if and when the format is donated to a standards body. The v0.1
+identifier used a domain that is not guaranteed to belong to the project;
+producers MUST NOT use it for new attestations.
+
+The envelope `payloadType` MUST be `application/vnd.in-toto+json`. The reference
+implementation supports Ed25519. `keyid` is an unauthenticated hint and MUST NOT
+be used to decide trust: the recipient supplies the key it already trusts. How a
+recipient learns which key belongs to a producer is out of scope. A VFA that is schema-valid and logically consistent but unsigned is
 **unsigned-conformant** and MUST NOT be assigned a conformance level
 (Section 7).
 
@@ -119,6 +126,8 @@ predicate
 ├── retest           (optional)  post-fix verification
 ├── coverage         (optional)  what was examined in scope
 ├── provenance       (required)  who and what produced this
+├── novelty          (required)  whether it was already known
+├── evidence         (required)  digests of every file relied upon
 └── verdict          (required)  confirmed | needs_validation | rejected
 ```
 
@@ -164,11 +173,16 @@ on the producer.
 |---|---|---|
 | `attacker_profile` | MUST | `unauthenticated-remote` \| `authenticated-user` \| `privileged-user` \| `local` \| `physical` \| `supply-chain`. |
 | `path` | MUST | Ordered steps from the attacker's starting position to the weakness. |
+| `boundary` | MUST | `{from, to}`: whose authority the attacker starts with, and whose they reach. |
 | `state_change` | MUST | The privilege, data, or state transition the weakness enables. |
 | `preconditions` | SHOULD | Conditions required that are not under attacker control. |
 
 `state_change` is mandatory because "this code is unsafe" is not a finding.
 A finding asserts that something an attacker could not do becomes possible.
+
+**Constraint B-1.** `boundary.from` and `boundary.to` MUST be different. If they
+are the same, no boundary is crossed and there is no finding. This prevents a
+claim from being narrowed until it is true but no longer a weakness.
 
 ### 4.4 `refutation`
 
@@ -187,7 +201,7 @@ Each attempt object:
 | `attempted` | MUST | Boolean. |
 | `method` | MUST if attempted | How the hypothesis was tested. |
 | `outcome` | MUST if attempted | `refuted` \| `survived` \| `not_applicable`. |
-| `evidence_ref` | SHOULD | Pointer to logs, captures, or transcripts. |
+| `evidence_ref` | MUST if attempted | `id` of an entry in `evidence` (Section 4.11). |
 | `rationale` | MUST if `not_applicable` | Why the hypothesis does not apply. |
 
 Semantics: `refuted` means the hypothesis was shown TRUE and therefore the
@@ -202,6 +216,7 @@ so the finding stands against that challenge.
 | `successes` | MUST | Integer, runs where the state change occurred. |
 | `deterministic` | MUST | Boolean. |
 | `method` | SHOULD | How reproduction was driven. |
+| `evidence_ref` | MUST if `confirmed` | `id` of the run log in `evidence`. |
 
 **Constraint P-1.** `verdict` MUST NOT be `confirmed` unless
 `attempts >= 3` and `successes == attempts`.
@@ -268,13 +283,44 @@ self-review.
 One of `confirmed`, `needs_validation`, `rejected`. Computed, not asserted —
 see Section 6.
 
+### 4.10 `novelty`
+
+Whether a weakness is real and whether it is new are different questions.
+`novelty` answers the second and MUST NOT affect `verdict`.
+
+| `status` | Meaning | Also required |
+|---|---|---|
+| `novel` | Searched and found nothing. | `method`, `checked_at` (YYYY-MM-DD) |
+| `known_public` | Already disclosed. | `references` |
+| `fixed_upstream` | Fixed in a later version of the target. | `references` |
+| `unknown` | Not searched. | `rationale` |
+
+`novel` is a dated statement about a search, not a guarantee.
+
+### 4.11 `evidence`
+
+An array of `{id, name, digest: {sha256}}`, one per file relied upon. `name` is a
+path relative to the evidence bundle.
+
+**Constraint E-1.** Every `evidence_ref` MUST equal the `id` of exactly one entry.
+
+**Constraint E-2.** Every attempted hypothesis MUST carry an `evidence_ref`. A
+`confirmed` verdict also requires one in `reproduction`.
+
+**Constraint E-3.** When the recipient holds the evidence, each file MUST match
+its digest. The digests are inside the signed payload, so evidence cannot be
+replaced after signing.
+
+Evidence itself need not be shared to submit a VFA. Names and digests are visible
+to anyone who reads the attestation and SHOULD NOT reveal sensitive data.
+
 ---
 
 ## 5. Canonical refutation hypotheses
 
 A producer attempts to prove their own finding false. Each hypothesis below, if
 TRUE, invalidates or materially degrades the finding. The set is deliberately
-small and fixed in v0.1 so that verification is mechanical.
+small and fixed in this version so that verification is mechanical.
 
 | ID | Hypothesis | If true, the finding is... |
 |---|---|---|
@@ -284,7 +330,7 @@ small and fixed in v0.1 so that verification is mechanical.
 | **R4** `environment-artifact` | The behavior results from the test environment, not the target as configured by default. | A lab artifact. |
 | **R5** `nondeterministic` | The state change does not occur consistently across runs. | Unreliable. |
 | **R6** `impact-overclaim` | The asserted `state_change` does not actually occur; a lesser or no transition occurs. | Overstated. |
-| **R7** `known-or-intended` | The behavior is a documented design decision, an accepted risk, or a previously disclosed issue. | Not novel. |
+| **R7** `intended-behavior` | The behavior is a documented design decision or an accepted risk. | Not a weakness. |
 
 **Constraint R-A.** `R1` MUST be attempted for every finding, with
 `outcome` of `survived` or `refuted`. `not_applicable` is not permitted for R1.
@@ -295,16 +341,22 @@ machine-generated noise fails here, at near-zero cost to the recipient, because
 a producer who cannot cite a line number in a real file cannot produce a
 conformant R1.
 
-**Constraint R-B.** `R2` and `R6` MUST be attempted for every finding, with
-`outcome` of `survived` or `refuted`. `not_applicable` is not permitted.
+**Constraint R-B.** `R2` and `R6` MUST be attempted before a finding can be
+`confirmed`, with `outcome` of `survived` or `refuted`. `not_applicable` is not
+permitted. Until then they MAY be declared pending: `attempted: false` with a
+`rationale` stating what has not been observed.
 
 Together R1, R2, and R6 establish: the thing exists, an attacker can get to it,
 and reaching it does something. A finding that cannot clear those three is not
 a finding.
 
 **Constraint R-C.** Every hypothesis in R1–R7 MUST be present in `attempts`,
-with `attempted: false` permitted only for R3, R4, R5, and R7, and only where
+with `attempted: false` permitted for every hypothesis except R1, and only where
 `rationale` is supplied.
+
+**Constraint R-D.** `R4` MUST be attempted before a finding can be `confirmed`.
+Results obtained only with stubs or synthetic inputs are otherwise
+`needs_validation`. Verifiers SHOULD list every hypothesis left unattempted.
 
 ---
 
@@ -318,7 +370,7 @@ failure.
 IF any attempt has outcome == "refuted":
     verdict = "rejected"
 
-ELSE IF all of (R1, R2, R6) are attempted
+ELSE IF all of (R1, R2, R4, R6) are attempted
      AND all attempted outcomes are in {"survived", "not_applicable"}
      AND reproduction.attempts >= 3
      AND reproduction.successes == reproduction.attempts
@@ -352,7 +404,7 @@ A recipient sets intake policy by level.
 |---|---|---|
 | **L1** | Self-attested | Schema-valid, logically consistent per Section 6, DSSE-signed by the producer. |
 | **L2** | Independently verified | L1, plus `provenance.independent_verification.performed == true` with `blind == true`, and a verifier identity distinct per Constraint V-2. |
-| **L3** | Recipient-reproduced | L2, plus a counter-signature from the recipient over the same subject digest. |
+| **L3** | Recipient-reproduced | L2, plus a counter-signature from the recipient over the same payload, with a different key. |
 
 L3 depends on a second signature in the envelope. A verifier MUST NOT derive it
 from any field of the predicate, and MUST reject unknown predicate fields.
@@ -405,7 +457,7 @@ doing the work honestly, which is the only equilibrium available.
 
 ---
 
-## 10. Open questions for v0.2
+## 10. Open questions for v0.3
 
 1. Should R1–R7 be extensible with a registry for domain-specific hypotheses
    (e.g. agentic systems, ML models, OT protocols)?
@@ -414,18 +466,15 @@ doing the work honestly, which is the only equilibrium available.
 3. What is the right transparency-log posture — should VFAs be publishable to
    Rekor before disclosure, given that the attestation leaks target identity?
 4. Should L3 counter-signature carry a dispute mechanism for later invalidation?
-5. Should R7 stop forcing `rejected`? A real, reproduced weakness that is already
-   disclosed or fixed upstream currently receives the same verdict as a
-   fabricated one. Validity and novelty may need separate fields.
-6. Should `evidence_ref` carry a digest? A bare pointer does not bind the
-   signature to the evidence, which can change after signing.
+5. How should a recipient discover and revoke producer keys: Sigstore identities,
+   a well-known URL, or both?
 
 ---
 
 ## Appendix A: Minimal conformant example
 
-See `examples/confirmed-path-traversal.json` for a complete L2 attestation and
-`examples/rejected-fabricated-endpoint.json` for a machine-generated finding
+See `examples/v0.2/confirmed-path-traversal.json` for a complete L2 attestation and
+`examples/v0.2/rejected-fabricated-endpoint.json` for a machine-generated finding
 that fails at R1.
 
 ## Appendix B: License

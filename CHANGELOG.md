@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 — 2026-12-27
+
+New predicate type. v0.1 attestations are still read, with a warning.
+
+- **Validity and novelty are separate.** A known or already fixed weakness is no longer `rejected`. R7 becomes `intended-behavior`; disclosure status moves to `novelty`.
+- **Evidence is bound to the signature** through SHA-256 digests; `--evidence-dir` checks the files.
+- **Signatures are verified**, not assumed: Ed25519 over DSSE, with `--key` and `--recipient-key` (L3).
+- **A boundary is required** (`from`, `to`), so a claim cannot be narrowed until nothing is crossed.
+- **R4 is required for `confirmed`.** R2 and R6 may be declared pending with a reason, which yields `needs_validation`. Both changes come from the first attestation of a real finding.
+- New reference signer, `sign_vfa.py`, which refuses to sign non-conformant attestations.
+- The predicate type moves to a namespace the project controls.
+
 ## 0.1.1 — 2026-12-27
 
 Hardening release. The predicate type is unchanged. Attestations that relied on

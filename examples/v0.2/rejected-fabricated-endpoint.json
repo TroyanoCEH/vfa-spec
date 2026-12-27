@@ -1,0 +1,182 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "name": "git+https://github.com/example-org/archive-utils",
+      "digest": {
+        "sha256": "9f2c41b8e7a3d05c6481fe29b7d4a0c3158e62fb9047ad3e5c81206b7fa9d4e8"
+      }
+    }
+  ],
+  "predicateType": "https://github.com/TroyanoCEH/vfa-spec/VerifiedFinding/v0.2",
+  "predicate": {
+    "finding": {
+      "id": "VFA-2026-0002",
+      "title": "Claimed SQL injection in administrative export handler",
+      "class": "CWE-89",
+      "description": "Submitted report asserts that AdminExportController.exportUsers() concatenates the sortBy request parameter directly into a SQL query, allowing injection via GET /admin/export/users?sortBy=. The report included a payload and a severity claim of critical. This attestation records the refutation of that claim."
+    },
+    "target": {
+      "kind": "source",
+      "identifier": "git+https://github.com/example-org/archive-utils",
+      "version": "9f2c41b8e7a3d05c6481fe29b7d4a0c3158e62fb9047ad3e5c81206b7fa9d4e8",
+      "environment": "Default build, JDK 21, Linux x86_64.",
+      "default_configuration": true
+    },
+    "reachability": {
+      "attacker_profile": "authenticated-user",
+      "path": [
+        {
+          "step": 1,
+          "detail": "Report claims an authenticated user requests GET /admin/export/users with a crafted sortBy parameter.",
+          "evidence_ref": "EV-01"
+        },
+        {
+          "step": 2,
+          "detail": "Report claims the parameter reaches AdminExportController.exportUsers() and is concatenated into a query string.",
+          "evidence_ref": "EV-02"
+        }
+      ],
+      "state_change": "Claimed: arbitrary read of the users table by a low-privilege authenticated account.",
+      "preconditions": [
+        "Claimed: any authenticated session."
+      ],
+      "boundary": {
+        "from": "Unauthenticated remote client",
+        "to": "Application service account"
+      }
+    },
+    "refutation": {
+      "attempts": [
+        {
+          "hypothesis": "nonexistent-referent",
+          "attempted": true,
+          "method": "Searched the repository at the stated commit for AdminExportController, for any class matching *ExportController, for the method name exportUsers, and for the route /admin/export. Searched full git history for prior existence. Grepped for the parameter name sortBy across all source and template files.",
+          "outcome": "refuted",
+          "rationale": "No class named AdminExportController exists at the stated commit or at any point in the repository history. No route /admin/export is registered. The identifier sortBy appears nowhere in the codebase. The cited code does not exist.",
+          "evidence_ref": "EV-03"
+        },
+        {
+          "hypothesis": "unreachable",
+          "attempted": true,
+          "method": "Attempted to request the claimed route against a clean build of the stated commit.",
+          "outcome": "refuted",
+          "rationale": "The route returns 404. There is no handler to reach.",
+          "evidence_ref": "EV-04"
+        },
+        {
+          "hypothesis": "control-mitigates",
+          "attempted": false,
+          "rationale": "Not applicable: there is no code path to which a control could apply, since the referent does not exist."
+        },
+        {
+          "hypothesis": "environment-artifact",
+          "attempted": false,
+          "rationale": "Not applicable: no behavior was observed in any environment."
+        },
+        {
+          "hypothesis": "nondeterministic",
+          "attempted": false,
+          "rationale": "Not applicable: no state change occurred in any run, so determinism is not in question."
+        },
+        {
+          "hypothesis": "impact-overclaim",
+          "attempted": true,
+          "method": "Attempted to observe the claimed read of the users table using the submitted payload against a clean build with query logging enabled.",
+          "outcome": "refuted",
+          "rationale": "No query was issued. No state change of any kind occurred.",
+          "evidence_ref": "EV-05"
+        },
+        {
+          "hypothesis": "intended-behavior",
+          "attempted": false,
+          "rationale": "Not applicable: there is no behavior to classify as known or intended."
+        }
+      ],
+      "blind_verifier": "verifier-b@example-consulting.co"
+    },
+    "reproduction": {
+      "attempts": 3,
+      "successes": 0,
+      "deterministic": false,
+      "method": "Three attempts to reproduce the claimed injection against clean builds of the stated commit."
+    },
+    "retest": {
+      "performed": false
+    },
+    "provenance": {
+      "ai_assisted": true,
+      "phases": {
+        "discovery": {
+          "actor": "machine",
+          "tool": "unspecified language model",
+          "identity": "external-submitter-unverified"
+        },
+        "exploitation": {
+          "actor": "machine",
+          "tool": "unspecified language model",
+          "identity": "external-submitter-unverified"
+        },
+        "refutation": {
+          "actor": "human",
+          "identity": "verifier-b@example-consulting.co"
+        },
+        "reporting": {
+          "actor": "human",
+          "identity": "verifier-b@example-consulting.co"
+        }
+      },
+      "human_review": {
+        "performed": true,
+        "reviewer": "verifier-b@example-consulting.co"
+      },
+      "independent_verification": {
+        "performed": true,
+        "verifier": "verifier-b@example-consulting.co",
+        "blind": true
+      }
+    },
+    "verdict": "rejected",
+    "novelty": {
+      "status": "unknown",
+      "rationale": "Prior art was not searched because validation did not complete."
+    },
+    "evidence": [
+      {
+        "id": "EV-01",
+        "name": "rejected-fabricated-endpoint/claimed-request.http",
+        "digest": {
+          "sha256": "f83934eeabc094d386812a101bf7fa5f17e30fcb4ec6a4ea21b63d01fd5abf28"
+        }
+      },
+      {
+        "id": "EV-02",
+        "name": "rejected-fabricated-endpoint/claimed-sink.txt",
+        "digest": {
+          "sha256": "dd8d5455c087542f59358a6236e0f2047e8179d8318cff07311dcaa2414bbb0d"
+        }
+      },
+      {
+        "id": "EV-03",
+        "name": "rejected-fabricated-endpoint/referent-search.txt",
+        "digest": {
+          "sha256": "b902e0e2d96d34f244fd6bd3d7dccd7943746fb09c543cd2dc0118aa04fce0ab"
+        }
+      },
+      {
+        "id": "EV-04",
+        "name": "rejected-fabricated-endpoint/route-probe.log",
+        "digest": {
+          "sha256": "6631a76144afde79f318b5eadc8980b4ca7dfd63c5d9237570c26aceef4bafd9"
+        }
+      },
+      {
+        "id": "EV-05",
+        "name": "rejected-fabricated-endpoint/query-log.txt",
+        "digest": {
+          "sha256": "f70251cb87fe954a6de1c2a38e2449c65e0f9e40473b67dc898be5ca3635343c"
+        }
+      }
+    ]
+  }
+}

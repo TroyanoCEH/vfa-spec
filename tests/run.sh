@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-V="python3 reference/verify_vfa.py --schema schema/vfa-v0.1.schema.json --assume-signed"
+V="python3 reference/verify_vfa.py --schema schema --assume-signed"
 fail=0
 
 echo "=== POSITIVE: conformant attestations (expect PASS) ==="
-if $V examples/*.json; then
+if $V examples/v0.1/*.json && $V --evidence-dir examples/v0.2/evidence examples/v0.2/*.json; then
     echo "positive suite OK"
 else
     echo "!! positive suite FAILED"; fail=1
@@ -29,6 +29,14 @@ if [ "$accepted" -eq 0 ]; then
     echo "negative suite OK — all adversarial cases rejected"
 else
     echo "!! negative suite FAILED"; fail=1
+fi
+
+echo
+echo "=== SIGNATURES AND EVIDENCE ==="
+if python3 -c 'import cryptography' 2>/dev/null; then
+    python3 tests/test_signatures.py || fail=1
+else
+    echo "!! NOT TESTED: pip install cryptography"; fail=1
 fi
 
 echo

@@ -1,0 +1,211 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "name": "https://api.example-saas.com",
+      "digest": {
+        "sha256": "3b7d1a56c90e4f82ab6d13e7504c29f8a1b06d7e4c5382f90a1dbe67c4580a93"
+      }
+    }
+  ],
+  "predicateType": "https://github.com/TroyanoCEH/vfa-spec/VerifiedFinding/v0.2",
+  "predicate": {
+    "finding": {
+      "id": "VFA-2026-0003",
+      "title": "Rate limit on password reset endpoint appears to be per-session rather than per-account",
+      "class": "CWE-307",
+      "description": "The password reset endpoint appears to apply its rate limit against the session cookie rather than the target account identifier. Rotating the session between requests appeared to permit continued submissions against the same account. Observed twice; a third confirmation run was not completed before the engagement window closed."
+    },
+    "target": {
+      "kind": "service",
+      "identifier": "https://api.example-saas.com/v2/auth/reset",
+      "version": "observed 2026-12-19T14:20:00Z",
+      "environment": "Production-equivalent staging instance provided by the client.",
+      "default_configuration": true
+    },
+    "reachability": {
+      "attacker_profile": "unauthenticated-remote",
+      "path": [
+        {
+          "step": 1,
+          "detail": "Request POST /v2/auth/reset with a target account email and record the 429 threshold.",
+          "evidence_ref": "EV-01"
+        },
+        {
+          "step": 2,
+          "detail": "Discard the session cookie, obtain a new one, and resume submissions against the same account email.",
+          "evidence_ref": "EV-02"
+        }
+      ],
+      "state_change": "Potential: an unauthenticated party sustains reset-token generation against a chosen account beyond the intended threshold, increasing token-guessing surface.",
+      "preconditions": [
+        "Knowledge of a valid account email address."
+      ],
+      "boundary": {
+        "from": "Unauthenticated remote client",
+        "to": "Application service account"
+      }
+    },
+    "refutation": {
+      "attempts": [
+        {
+          "hypothesis": "nonexistent-referent",
+          "attempted": true,
+          "method": "Confirmed the endpoint POST /v2/auth/reset exists and responds, and that the 429 response carries the documented rate-limit headers.",
+          "outcome": "survived",
+          "evidence_ref": "EV-03"
+        },
+        {
+          "hypothesis": "unreachable",
+          "attempted": true,
+          "method": "Confirmed the endpoint is reachable without authentication from an external network position.",
+          "outcome": "survived",
+          "evidence_ref": "EV-04"
+        },
+        {
+          "hypothesis": "control-mitigates",
+          "attempted": true,
+          "method": "Checked for a secondary account-level throttle, CAPTCHA escalation, or WAF rule during the observed runs. None triggered within the observation window.",
+          "outcome": "survived",
+          "evidence_ref": "EV-05"
+        },
+        {
+          "hypothesis": "environment-artifact",
+          "attempted": true,
+          "method": "The staging instance is client-declared as production-equivalent, but this was not independently confirmed against production configuration.",
+          "outcome": "not_applicable",
+          "rationale": "Equivalence to production could not be verified within the engagement scope; the hypothesis remains untested rather than cleared.",
+          "evidence_ref": "EV-06"
+        },
+        {
+          "hypothesis": "nondeterministic",
+          "attempted": true,
+          "method": "Two full runs executed, both showing the same behavior. A third run was not completed.",
+          "outcome": "survived",
+          "evidence_ref": "EV-02"
+        },
+        {
+          "hypothesis": "impact-overclaim",
+          "attempted": true,
+          "method": "Verified that reset tokens were in fact generated on the additional requests by observing the mail sink. Did not demonstrate account takeover and do not claim it.",
+          "outcome": "survived",
+          "evidence_ref": "EV-07"
+        },
+        {
+          "hypothesis": "intended-behavior",
+          "attempted": false,
+          "rationale": "Client advisory history was not made available during the engagement window; prior-disclosure status is unknown."
+        }
+      ]
+    },
+    "reproduction": {
+      "attempts": 2,
+      "successes": 2,
+      "deterministic": true,
+      "method": "Two scripted runs with session rotation between batches."
+    },
+    "retest": {
+      "performed": false
+    },
+    "coverage": {
+      "scope_digest": "e1f4a7b2c8930d6514fe28b7a05c3d91746bf20e8c4a13d592fb60a7e38c4d15",
+      "units_enumerated": 46,
+      "units_examined": 41,
+      "units_skipped": [
+        {
+          "unit": "POST /v2/billing/*",
+          "reason": "Excluded from scope by client."
+        },
+        {
+          "unit": "GET /v2/admin/*",
+          "reason": "No credentials provisioned within the window."
+        }
+      ]
+    },
+    "provenance": {
+      "ai_assisted": true,
+      "phases": {
+        "discovery": {
+          "actor": "hybrid",
+          "tool": "assisted traffic analysis",
+          "identity": "analyst-c@example-consulting.co"
+        },
+        "exploitation": {
+          "actor": "human",
+          "identity": "analyst-c@example-consulting.co"
+        },
+        "refutation": {
+          "actor": "human",
+          "identity": "analyst-c@example-consulting.co"
+        },
+        "reporting": {
+          "actor": "hybrid",
+          "identity": "analyst-c@example-consulting.co"
+        }
+      },
+      "human_review": {
+        "performed": true,
+        "reviewer": "analyst-c@example-consulting.co"
+      },
+      "independent_verification": {
+        "performed": false
+      }
+    },
+    "verdict": "needs_validation",
+    "novelty": {
+      "status": "unknown",
+      "rationale": "Prior art was not searched because validation did not complete."
+    },
+    "evidence": [
+      {
+        "id": "EV-01",
+        "name": "needs-validation-partial/baseline-threshold.log",
+        "digest": {
+          "sha256": "7a640dad83eab280f67a60112abbf7437193ec7e40c0881b6ce6237cb89a0fe2"
+        }
+      },
+      {
+        "id": "EV-02",
+        "name": "needs-validation-partial/rotation-run.log",
+        "digest": {
+          "sha256": "fa5c6d4486373452b51942d8c75639d1ac8c2c4fdc8451221ab0f26248aed580"
+        }
+      },
+      {
+        "id": "EV-03",
+        "name": "needs-validation-partial/endpoint-exists.log",
+        "digest": {
+          "sha256": "919192f5ddf62b6bcd59934d8d19565f5bce7c795c4df470a874b3ee0548d258"
+        }
+      },
+      {
+        "id": "EV-04",
+        "name": "needs-validation-partial/unauth-reach.log",
+        "digest": {
+          "sha256": "13593524266f1e89c4829b35893e885fc2c4362831b310d153a43e937d71828c"
+        }
+      },
+      {
+        "id": "EV-05",
+        "name": "needs-validation-partial/control-observation.log",
+        "digest": {
+          "sha256": "c8c01e771e71eed38aea2480c9ff1c86edac4af11588ac9f5b7bb31329884b3f"
+        }
+      },
+      {
+        "id": "EV-06",
+        "name": "needs-validation-partial/env-note.txt",
+        "digest": {
+          "sha256": "b0b9c5437dfe67cb885cc67c1ea4cb441a9c90440c9994ff5e7fe37b2da336be"
+        }
+      },
+      {
+        "id": "EV-07",
+        "name": "needs-validation-partial/mail-sink.log",
+        "digest": {
+          "sha256": "c01610ba2be42954146e64d9887275d9e8f33c0eb2e4306276705a6d99a3ca34"
+        }
+      }
+    ]
+  }
+}

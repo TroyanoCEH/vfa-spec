@@ -1,6 +1,5 @@
-VFA v0.1.1 — harden the reference verifier
+VFA v0.2.0 — evidence digests, separate novelty, real signatures
 
-Closes gaps that let a self-asserted L3, an unverifiable blind review, waived
-mandatory hypotheses and other inconsistent attestations pass as conformant.
-Adds eleven adversarial cases and checks each one individually.
-See CHANGELOG.md.
+A known or already fixed weakness is no longer reported as rejected, evidence
+is bound to the signature by SHA-256, and the verifier now checks Ed25519/DSSE
+signatures. v0.1 attestations are still readable. See CHANGELOG.md.

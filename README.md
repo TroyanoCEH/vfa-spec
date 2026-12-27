@@ -2,7 +2,7 @@
 
 **A portable, machine-verifiable record that a security finding was actually validated.**
 
-Spec version 0.1.1 (draft) · Specification CC BY 4.0 · Reference implementation Apache 2.0
+Spec version 0.2.0 (draft) · Specification CC BY 4.0 · Reference implementation Apache 2.0
 
 ---
 
@@ -51,12 +51,19 @@ the finding if true:
 | **R4** | It is an artifact of the test environment | a lab artifact |
 | **R5** | It does not reproduce consistently | unreliable |
 | **R6** | The claimed state change does not occur | overstated |
-| **R7** | It is documented, accepted, or already disclosed | not novel |
+| **R7** | It is documented or accepted behavior | not a weakness |
 
-R1, R2 and R6 are mandatory. **R1 is the anti-fabrication gate and the cheapest
+R1 is always mandatory. R2, R4 and R6 must be tested before a finding can be
+`confirmed`; until then they are declared pending. **R1 is the anti-fabrication gate and the cheapest
 check in security**: it asks only whether the thing being discussed exists.
 Most machine-generated noise dies there at near-zero cost, because a producer
 who cannot cite a real line in a real file cannot produce a conformant R1.
+
+**Real and new are separate answers.** A reproduced weakness that is already public
+stays `confirmed`, with `novelty` set to `known_public` or `fixed_upstream`.
+
+**Evidence is bound by hash.** Every file relied upon is listed with its SHA-256
+inside the signed payload, so it cannot be swapped after signing.
 
 Two rules do most of the remaining work:
 
@@ -68,19 +75,32 @@ Two rules do most of the remaining work:
 ## Quick start
 
 ```bash
-pip install jsonschema
+pip install jsonschema cryptography
 
 python3 reference/verify_vfa.py \
-    --schema schema/vfa-v0.1.schema.json \
+    --schema schema \
     --assume-signed \
-    examples/confirmed-path-traversal.json
+    --evidence-dir examples/v0.2/evidence \
+    examples/v0.2/confirmed-path-traversal.json
 ```
 
 ```
-✓ PASS  examples/confirmed-path-traversal.json
+✓ PASS  examples/v0.2/confirmed-path-traversal.json
     verdict: computed=confirmed  asserted=confirmed
     level:   L2  (signature assumed, not verified)
 ```
+
+Sign and verify for real:
+
+```bash
+python3 reference/sign_vfa.py keygen producer        # producer.key is secret
+python3 reference/sign_vfa.py sign att.json --key producer.key --out att.dsse.json
+python3 reference/verify_vfa.py --schema schema --key producer.pub \
+    --evidence-dir evidence att.dsse.json
+```
+
+`--assume-signed` exists for testing. A recipient should always use `--key` with a
+public key obtained from the producer through a trusted channel.
 
 Run the full suite, including the adversarial cases that must all fail:
 
@@ -108,6 +128,11 @@ prose. All of them are caught structurally:
 | Waives reachability or impact as not applicable | `E-RA-2` |
 | Fills a mandatory method with blank space | `E-REF-6` |
 | Claims a retest without naming the fix | `E-RET-2` |
+| Cites evidence that is not listed, or lists it without a digest | `E-EV-5`, `E-EV-2` |
+| Changes evidence or payload after signing | `E-EV-7`, `E-SIG-1` |
+| Claims a finding that crosses no boundary | `E-B-2` |
+| Asserts confirmed with impact or lab artifacts untested | `E-VERDICT-1` |
+| Claims novelty without a dated search | `E-N-4` |
 | Repeats a key so two parsers read different verdicts | `E-PARSE` |
 
 ## Conformance levels
@@ -154,7 +179,7 @@ This is a working draft seeking critique, not a finished standard. It is
 intended for donation to a neutral standards body. No party holds or will
 assert exclusive rights over the format.
 
-Open questions for v0.2 are listed at the end of [`SPEC.md`](SPEC.md).
+Open questions for v0.3 are listed at the end of [`SPEC.md`](SPEC.md).
 
 **Most useful critique right now:**
 
@@ -169,13 +194,15 @@ Open questions for v0.2 are listed at the end of [`SPEC.md`](SPEC.md).
 ```
 SPEC.md                              normative specification
 README.md                            this file
-schema/vfa-v0.1.schema.json          JSON Schema (Draft 2020-12)
-reference/verify_vfa.py              reference verifier, no required deps
-examples/
+schema/vfa-v0.*.schema.json          JSON Schema per version (Draft 2020-12)
+reference/verify_vfa.py              reference verifier
+reference/sign_vfa.py                reference signer (Ed25519, DSSE)
+examples/v0.2/  (v0.1 kept in examples/v0.1/)
+  confirmed-already-fixed.json       real weakness, already fixed upstream
   confirmed-path-traversal.json      L2, survived all seven hypotheses
   rejected-fabricated-endpoint.json  machine-generated claim, dies at R1
   needs-validation-partial.json      honest partial work, correctly described
 tests/
-  run.sh                             positive + adversarial suite
+  run.sh                             positive, adversarial and signature suite
   negative/                          adversarial cases that must all fail
 ```
