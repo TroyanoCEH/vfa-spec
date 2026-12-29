@@ -1,5 +1,5 @@
-VFA v0.2.0 — evidence digests, separate novelty, real signatures
+Add the first executed example: reproduced 3 of 3, still rejected
 
-A known or already fixed weakness is no longer reported as rejected, evidence
-is bound to the signature by SHA-256, and the verifier now checks Ed25519/DSSE
-signatures. v0.1 attestations are still readable. See CHANGELOG.md.
+A DOM XSS in OWASP Juice Shop fires every time, and the attestation rejects it
+because the project ships that flaw on purpose (R7). Includes the evidence, the
+test case and a real signature. The specification does not change.

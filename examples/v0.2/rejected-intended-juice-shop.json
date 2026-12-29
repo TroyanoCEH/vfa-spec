@@ -1,0 +1,197 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "name": "docker.io/bkimminich/juice-shop:v20.5.0",
+      "digest": {
+        "sha256": "c9fee339f833aafdcd7da115c9b99409f2766de5e2882f0267838efafbfedd09"
+      }
+    }
+  ],
+  "predicateType": "https://github.com/TroyanoCEH/vfa-spec/VerifiedFinding/v0.2",
+  "predicate": {
+    "finding": {
+      "id": "VFA-JUICE-SHOP-DOM-XSS",
+      "title": "DOM XSS in the product search of OWASP Juice Shop, reproduced and rejected as intended",
+      "class": "CWE-79",
+      "description": "The q parameter of the search route is rendered as trusted HTML, so a crafted link runs script in the browser of whoever opens it. It reproduces every time. Juice Shop is a deliberately vulnerable training application and documents this behavior as a challenge, so it is not a reportable weakness.",
+      "references": [
+        "https://github.com/juice-shop/juice-shop",
+        "https://cwe.mitre.org/data/definitions/79.html"
+      ]
+    },
+    "target": {
+      "kind": "binary",
+      "identifier": "docker.io/bkimminich/juice-shop:v20.5.0",
+      "version": "c9fee339f833aafdcd7da115c9b99409f2766de5e2882f0267838efafbfedd09",
+      "environment": "Published image, unmodified, bound to loopback. Chromium 156 in a network-isolated sandbox.",
+      "default_configuration": true
+    },
+    "reachability": {
+      "attacker_profile": "unauthenticated-remote",
+      "path": [
+        {
+          "step": 1,
+          "detail": "An attacker sends a link to /#/search?q= with HTML in the parameter. The visitor opens it.",
+          "evidence_ref": "EV-02"
+        },
+        {
+          "step": 2,
+          "detail": "search-result.component.ts:146 passes the parameter to bypassSecurityTrustHtml(), and the template binds it to innerHTML.",
+          "evidence_ref": "EV-04"
+        },
+        {
+          "step": 3,
+          "detail": "The browser runs the script carried by the link.",
+          "evidence_ref": "EV-01"
+        }
+      ],
+      "boundary": {
+        "from": "Author of the link",
+        "to": "Browser session of the visitor"
+      },
+      "state_change": "Script chosen by the author of the link runs in the visitor's browser.",
+      "preconditions": [
+        "The visitor opens the link."
+      ]
+    },
+    "refutation": {
+      "attempts": [
+        {
+          "hypothesis": "nonexistent-referent",
+          "attempted": true,
+          "method": "Checked out tag v20.5.0 and read the cited lines.",
+          "outcome": "survived",
+          "evidence_ref": "EV-04"
+        },
+        {
+          "hypothesis": "unreachable",
+          "attempted": true,
+          "method": "Opened the link in a fresh browser context, with no session and no prior interaction.",
+          "outcome": "survived",
+          "evidence_ref": "EV-01"
+        },
+        {
+          "hypothesis": "control-mitigates",
+          "attempted": true,
+          "method": "Ran against the default configuration, with the browser's own protections on, and looked for the script's marker. Nothing blocked it.",
+          "outcome": "survived",
+          "evidence_ref": "EV-01"
+        },
+        {
+          "hypothesis": "environment-artifact",
+          "attempted": true,
+          "method": "Repeated on a second host against a separate build from source. That build skipped the Cypress binary and font inlining, which the search does not use.",
+          "outcome": "survived",
+          "evidence_ref": "EV-03"
+        },
+        {
+          "hypothesis": "nondeterministic",
+          "attempted": true,
+          "method": "Three runs on each host, each paired with a control that sends plain text to the same route. Six of six attacks fired; none of the six controls did. The second host is EV-03.",
+          "outcome": "survived",
+          "evidence_ref": "EV-01"
+        },
+        {
+          "hypothesis": "impact-overclaim",
+          "attempted": true,
+          "method": "Limited the claim to what was observed: a dialog carrying a unique marker. Session theft was not tested and is not claimed.",
+          "outcome": "survived",
+          "evidence_ref": "EV-01"
+        },
+        {
+          "hypothesis": "intended-behavior",
+          "attempted": true,
+          "method": "Searched the project's own challenge catalogue and source annotations for this behavior.",
+          "outcome": "refuted",
+          "rationale": "The project ships this flaw on purpose. It is the documented challenge 'DOM XSS', and the vulnerable line is annotated as such. It works exactly as designed.",
+          "evidence_ref": "EV-05"
+        }
+      ]
+    },
+    "reproduction": {
+      "attempts": 3,
+      "successes": 3,
+      "deterministic": true,
+      "method": "Scripted browser run against the published image. Success means a dialog with the marker VFA-JS-7c41.",
+      "evidence_ref": "EV-01"
+    },
+    "novelty": {
+      "status": "known_public",
+      "method": "The behavior is documented by the project itself.",
+      "checked_at": "2026-12-29",
+      "references": [
+        "https://github.com/juice-shop/juice-shop/blob/v20.5.0/data/static/challenges.yml"
+      ],
+      "evidence_ref": "EV-05"
+    },
+    "provenance": {
+      "ai_assisted": true,
+      "phases": {
+        "discovery": {
+          "actor": "human",
+          "identity": "OWASP Juice Shop project (documented challenge)"
+        },
+        "exploitation": {
+          "actor": "hybrid",
+          "tool": "pw-safe; test case written by Claude, image run executed by TroyanoCEH",
+          "identity": "TroyanoCEH"
+        },
+        "refutation": {
+          "actor": "machine",
+          "tool": "Claude",
+          "identity": "Claude, operated by TroyanoCEH"
+        },
+        "reporting": {
+          "actor": "machine",
+          "tool": "Claude",
+          "identity": "Claude, operated by TroyanoCEH"
+        }
+      },
+      "human_review": {
+        "performed": false
+      },
+      "independent_verification": {
+        "performed": false
+      }
+    },
+    "evidence": [
+      {
+        "id": "EV-01",
+        "name": "rejected-intended-juice-shop/01-image-run.json",
+        "digest": {
+          "sha256": "3aad443bd70e8b91bad77450273a8c93bf53751b469a4561410adeb9d6e8b189"
+        }
+      },
+      {
+        "id": "EV-02",
+        "name": "rejected-intended-juice-shop/02-case.js",
+        "digest": {
+          "sha256": "3e5ba2a5ce3479b24ec5a412c306461e1680aff1c35a8e2ff6ea13b3c5ef045b"
+        }
+      },
+      {
+        "id": "EV-03",
+        "name": "rejected-intended-juice-shop/03-source-build-run.json",
+        "digest": {
+          "sha256": "e5bb076c43f1eaac640db578e3eb7b62f7a919e9b30ea72bd288df9f71da78cd"
+        }
+      },
+      {
+        "id": "EV-04",
+        "name": "rejected-intended-juice-shop/04-source-excerpt.txt",
+        "digest": {
+          "sha256": "1a930259e1657f3e4d02c38142d8ffd305c8b7f884e94e31326ae75774bc7f6a"
+        }
+      },
+      {
+        "id": "EV-05",
+        "name": "rejected-intended-juice-shop/05-intended.txt",
+        "digest": {
+          "sha256": "0ecfd9bf6d6021927dfd6e1a4ce8a66c450d993bfdec07c84e347086ef1e92dd"
+        }
+      }
+    ],
+    "verdict": "rejected"
+  }
+}

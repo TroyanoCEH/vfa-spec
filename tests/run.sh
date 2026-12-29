@@ -40,6 +40,16 @@ else
 fi
 
 echo
+echo "=== REAL SIGNATURE ==="
+S=examples/signed
+if [ -f "$S/juice-shop.dsse.json" ]; then
+    python3 reference/verify_vfa.py --schema schema --key "$S/producer.pub" \
+        --evidence-dir examples/v0.2/evidence "$S/juice-shop.dsse.json" || fail=1
+else
+    echo "not present"
+fi
+
+echo
 if [ "$fail" -eq 0 ]; then
     echo "SUITE PASS"
 else

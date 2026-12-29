@@ -1,0 +1,7 @@
+juice-shop v20.5.0, commit ab1f9935be5aaaaab0e9f9cfe5daf6f237764f23
+
+frontend/src/app/search-result/search-result.component.ts:146
+this.searchValue = this.sanitizer.bypassSecurityTrustHtml(queryParam) // vuln-code-snippet vuln-line localXssChallenge xssBonusChallenge
+
+frontend/src/app/search-result/search-result.component.html:11
+<span id="searchValue" [innerHTML]="searchValue"></span>

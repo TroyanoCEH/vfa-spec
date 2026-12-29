@@ -1,0 +1,114 @@
+{
+  "tool": "pw-safe",
+  "playwright_core": "1.66.1",
+  "browser": "156.0.8078.149",
+  "started_at": "2026-12-29T17:40:14+00:00",
+  "case_sha256": "3e5ba2a5ce3479b24ec5a412c306461e1680aff1c35a8e2ff6ea13b3c5ef045b",
+  "targets": [
+    {
+      "host": "127.0.0.1",
+      "port": 3000,
+      "ips": [
+        "127.0.0.1"
+      ]
+    }
+  ],
+  "authorization": null,
+  "resource_limits": true,
+  "result": "reproducido",
+  "attempts": 3,
+  "successes": 3,
+  "control_false_positives": 0,
+  "runs": [
+    {
+      "observed": true,
+      "detail": "el script del enlace se ejecuto",
+      "error": null,
+      "ms": 2579
+    },
+    {
+      "observed": true,
+      "detail": "el script del enlace se ejecuto",
+      "error": null,
+      "ms": 2469
+    },
+    {
+      "observed": true,
+      "detail": "el script del enlace se ejecuto",
+      "error": null,
+      "ms": 2448
+    }
+  ],
+  "control": [
+    {
+      "observed": false,
+      "detail": "la busqueda cargo y no se ejecuto nada",
+      "error": null,
+      "ms": 2534
+    },
+    {
+      "observed": false,
+      "detail": "la busqueda cargo y no se ejecuto nada",
+      "error": null,
+      "ms": 2506
+    },
+    {
+      "observed": false,
+      "detail": "la busqueda cargo y no se ejecuto nada",
+      "error": null,
+      "ms": 2485
+    }
+  ],
+  "blocked_out_of_scope": [],
+  "error": null,
+  "private_artifacts": [
+    {
+      "path": "privado/ataque-1.png",
+      "sha256": "413acad2f1e40d3bd8b22c53e095bed9b5de079d6bcd19f7956b6734071f7451"
+    },
+    {
+      "path": "privado/ataque-1.zip",
+      "sha256": "faeb2665f7e273d248e459d5673d9b15979eb15b2b6143316a14aa8bdd534290"
+    },
+    {
+      "path": "privado/ataque-2.png",
+      "sha256": "1f46e87ab5d6d2fb30ff330c6c9c18596d026b96d2e9f97c2dbd388194b9c645"
+    },
+    {
+      "path": "privado/ataque-2.zip",
+      "sha256": "b0e4d3420096169f3a9b8760ed628ff3dd12893d1ab2f1f87295c6a007bf788a"
+    },
+    {
+      "path": "privado/ataque-3.png",
+      "sha256": "1f46e87ab5d6d2fb30ff330c6c9c18596d026b96d2e9f97c2dbd388194b9c645"
+    },
+    {
+      "path": "privado/ataque-3.zip",
+      "sha256": "4eb45d10daea3e87ae28bfa98a7a90517b893e6f32b8d1d5a5f31baf6f86daf7"
+    },
+    {
+      "path": "privado/control-1.png",
+      "sha256": "570398cd02c9c335da6eddc63a02f85b96185e47c3a4017f03209e7b3d5350e0"
+    },
+    {
+      "path": "privado/control-1.zip",
+      "sha256": "f0718391d5a5dae33533ecf0365f03bc14612a1a06bfb3205d7a438f70c02e8c"
+    },
+    {
+      "path": "privado/control-2.png",
+      "sha256": "570398cd02c9c335da6eddc63a02f85b96185e47c3a4017f03209e7b3d5350e0"
+    },
+    {
+      "path": "privado/control-2.zip",
+      "sha256": "6e4e285006d07f6dae1d6b20bcca5d47a000659da9c8e77ed47f6bf1fe730315"
+    },
+    {
+      "path": "privado/control-3.png",
+      "sha256": "a8ee8774e8df792259f8ee49897c3a91aefdd90b4f2b2eba0a192e0438b48474"
+    },
+    {
+      "path": "privado/control-3.zip",
+      "sha256": "8a9273e1eb74c0f35358cfee29452bc50d54e1005e3acb05c230b72a05d8ac8d"
+    }
+  ]
+}

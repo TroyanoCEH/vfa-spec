@@ -108,6 +108,17 @@ Run the full suite, including the adversarial cases that must all fail:
 ./tests/run.sh
 ```
 
+## A real one: it works, and it is rejected
+
+[`rejected-intended-juice-shop.json`](examples/v0.2/rejected-intended-juice-shop.json)
+records a DOM XSS in OWASP Juice Shop. It fired in 3 of 3 runs on the published
+image, and in none of the 3 controls. The verdict is still `rejected`: the project
+ships that flaw on purpose, so R7 is refuted. **Reproducing a behavior does not make
+it a finding.**
+
+The other examples are illustrative. This one was executed, and its evidence is in
+the repository.
+
 ## What it catches
 
 The negative suite models a producer who lies in the fields rather than in

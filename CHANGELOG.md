@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- First executed example: a DOM XSS in OWASP Juice Shop that reproduces 3 of 3 and is `rejected`, because the project ships it on purpose (R7).
+- The test suite verifies the real signature in `examples/signed/` when it is present. The specification does not change.
+
 ## 0.2.0 — 2026-12-27
 
 New predicate type. v0.1 attestations are still read, with a warning.
