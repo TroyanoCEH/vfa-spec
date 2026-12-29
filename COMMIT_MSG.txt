@@ -1,5 +1,5 @@
-Add a plain-language guide in Spanish
+Add the first confirmed example: a flaw in VFA itself
 
-README.es.md explains what VFA is for, walks through the Juice Shop example and
-shows how to verify and sign. Also corrects two outdated lines in README.md. The
-specification does not change.
+v0.1.0 accepted self-verification as independent when the name hid an invisible
+character. Reproduced 5 of 5 on two systems, fixed in v0.1.1. Includes the
+evidence, the script and a real signature. The specification does not change.

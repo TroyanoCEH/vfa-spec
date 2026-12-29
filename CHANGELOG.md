@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- First executed `confirmed` example: a flaw in the v0.1.0 verifier itself, fixed in v0.1.1.
 - Plain-language guide in Spanish, `README.es.md`.
 - First executed example: a DOM XSS in OWASP Juice Shop that reproduces 3 of 3 and is `rejected`, because the project ships it on purpose (R7).
 - The test suite verifies the real signature in `examples/signed/` when it is present. The specification does not change.

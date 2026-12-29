@@ -40,11 +40,11 @@ else
 fi
 
 echo
-echo "=== REAL SIGNATURE ==="
+echo "=== REAL SIGNATURES ==="
 S=examples/signed
-if [ -f "$S/juice-shop.dsse.json" ]; then
+if ls "$S"/*.dsse.json >/dev/null 2>&1; then
     python3 reference/verify_vfa.py --schema schema --key "$S/producer.pub" \
-        --evidence-dir examples/v0.2/evidence "$S/juice-shop.dsse.json" || fail=1
+        --evidence-dir examples/v0.2/evidence "$S"/*.dsse.json || fail=1
 else
     echo "not present"
 fi

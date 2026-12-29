@@ -41,7 +41,13 @@ El resultado sale de las respuestas, no de la opinión de quien reporta:
 
 OWASP Juice Shop es una aplicación vulnerable a propósito, hecha para practicar. Uno de sus fallos se reprodujo 3 de 3 veces. El resultado es `rejected`: el proyecto lo puso ahí intencionalmente (R7). **Que algo funcione no lo convierte en un hallazgo.**
 
-Está [completo](examples/v0.2/rejected-intended-juice-shop.json), con su [evidencia](examples/v0.2/evidence/rejected-intended-juice-shop) y [firmado](examples/signed/juice-shop.dsse.json). Los demás ejemplos son ilustrativos.
+Está [completo](examples/v0.2/rejected-intended-juice-shop.json), con su [evidencia](examples/v0.2/evidence/rejected-intended-juice-shop) y [firmado](examples/signed/juice-shop.dsse.json).
+
+## Y uno confirmado: un fallo del propio VFA
+
+La primera versión del verificador debía impedir que alguien se revisara a sí mismo y figurara como revisor independiente. Bastaba con esconder un carácter invisible en el nombre para engañarla. Se reprodujo 5 de 5 veces en dos sistemas, superó las siete preguntas y está corregido desde la v0.1.1. **El primer hallazgo que este formato confirmó es suyo.**
+
+Está [completo](examples/v0.2/confirmed-self-invisible-identity.json), con su [evidencia](examples/v0.2/evidence/confirmed-self-invisible-identity). Los demás ejemplos son ilustrativos.
 
 ## Pruébalo
 

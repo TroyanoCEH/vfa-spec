@@ -1,0 +1,201 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "name": "git+https://github.com/TroyanoCEH/vfa-spec@370ff61a944b9ba5870e667b683d389cc50847f9#reference/verify_vfa.py",
+      "digest": {
+        "sha256": "3e2feef7e5ac29394e0ff014a4fc3b5e4807df7c72937980b169e4ff58c75aab",
+        "gitCommit": "370ff61a944b9ba5870e667b683d389cc50847f9"
+      }
+    }
+  ],
+  "predicateType": "https://github.com/TroyanoCEH/vfa-spec/VerifiedFinding/v0.2",
+  "predicate": {
+    "finding": {
+      "id": "VFA-SELF-INVISIBLE-IDENTITY",
+      "title": "VFA v0.1.0 accepts self-verification as independent when the name hides an invisible character",
+      "class": "CWE-176",
+      "description": "The reference verifier compared the blind verifier with the generator of the finding as plain text. Adding a zero-width space to the same name made one party look like two, so a self-verified attestation was reported at level L2, independently verified. Fixed in v0.1.1.",
+      "severity": {
+        "system": "CVSSv4.0",
+        "value": "5.3",
+        "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N"
+      },
+      "references": [
+        "https://github.com/TroyanoCEH/vfa-spec/commit/afe7c9716c37b98dde57ec8ad7ca7edc2a65c697",
+        "https://cwe.mitre.org/data/definitions/176.html"
+      ]
+    },
+    "target": {
+      "kind": "source",
+      "identifier": "git+https://github.com/TroyanoCEH/vfa-spec",
+      "version": "370ff61a944b9ba5870e667b683d389cc50847f9",
+      "environment": "Public commit, run with the command its README documented.",
+      "default_configuration": true
+    },
+    "reachability": {
+      "attacker_profile": "unauthenticated-remote",
+      "path": [
+        {
+          "step": 1,
+          "detail": "A producer writes an attestation about their own finding and names themselves as blind verifier, with U+200B appended to the name.",
+          "evidence_ref": "EV-03"
+        },
+        {
+          "step": 2,
+          "detail": "The recipient runs the verifier as documented. Line 240 compares both names with casefold() only, so they differ.",
+          "evidence_ref": "EV-04"
+        },
+        {
+          "step": 3,
+          "detail": "The verifier prints level L2 and exits 0.",
+          "evidence_ref": "EV-01"
+        }
+      ],
+      "boundary": {
+        "from": "Producer of the report",
+        "to": "Trust decision of the recipient"
+      },
+      "state_change": "The recipient's verifier reports independent verification that did not happen.",
+      "preconditions": [
+        "The recipient relies on the reported level."
+      ]
+    },
+    "refutation": {
+      "attempts": [
+        {
+          "hypothesis": "nonexistent-referent",
+          "attempted": true,
+          "method": "Checked out the stated commit and read the cited lines.",
+          "outcome": "survived",
+          "evidence_ref": "EV-04"
+        },
+        {
+          "hypothesis": "unreachable",
+          "attempted": true,
+          "method": "Ran the README command on the stated commit. The attestation is a plain file that any producer can send.",
+          "outcome": "survived",
+          "evidence_ref": "EV-01"
+        },
+        {
+          "hypothesis": "control-mitigates",
+          "attempted": true,
+          "method": "Ran with schema validation on. The verifier does reject the same name without the hidden character, so the check exists and the character defeats it.",
+          "outcome": "survived",
+          "evidence_ref": "EV-01"
+        },
+        {
+          "hypothesis": "environment-artifact",
+          "attempted": true,
+          "method": "Reproduced on macOS arm64 with Python 3.9.6 (EV-01) and on Linux x86_64 with Python 3.13, each from a fresh clone.",
+          "outcome": "survived",
+          "evidence_ref": "EV-02"
+        },
+        {
+          "hypothesis": "nondeterministic",
+          "attempted": true,
+          "method": "Five runs per host, with two controls: the same name in plain text is always rejected, and two distinct parties are always accepted.",
+          "outcome": "survived",
+          "evidence_ref": "EV-01"
+        },
+        {
+          "hypothesis": "impact-overclaim",
+          "attempted": true,
+          "method": "Limited the claim to the level the verifier prints. It gives no access to any system, and no recipient is known to have been deceived.",
+          "outcome": "survived",
+          "evidence_ref": "EV-01"
+        },
+        {
+          "hypothesis": "intended-behavior",
+          "attempted": true,
+          "method": "Read constraint V-2 of the v0.1.0 specification: the blind verifier must differ from the generator. The behavior contradicts it.",
+          "outcome": "survived",
+          "evidence_ref": "EV-04"
+        }
+      ]
+    },
+    "reproduction": {
+      "attempts": 5,
+      "successes": 5,
+      "deterministic": true,
+      "method": "Scripted run on macOS from a fresh clone. Success means exit code 0 and level L2 for the self-verified attestation.",
+      "evidence_ref": "EV-01"
+    },
+    "retest": {
+      "performed": true,
+      "fix_reference": "https://github.com/TroyanoCEH/vfa-spec/commit/afe7c9716c37b98dde57ec8ad7ca7edc2a65c697",
+      "outcome": "mitigated"
+    },
+    "novelty": {
+      "status": "fixed_upstream",
+      "method": "Found and fixed by the project itself.",
+      "checked_at": "2026-12-29",
+      "references": [
+        "https://github.com/TroyanoCEH/vfa-spec/commit/afe7c9716c37b98dde57ec8ad7ca7edc2a65c697"
+      ],
+      "evidence_ref": "EV-04"
+    },
+    "provenance": {
+      "ai_assisted": true,
+      "phases": {
+        "discovery": {
+          "actor": "machine",
+          "tool": "Claude",
+          "identity": "Claude, operated by TroyanoCEH"
+        },
+        "exploitation": {
+          "actor": "hybrid",
+          "tool": "script written by Claude, macOS run executed by TroyanoCEH",
+          "identity": "TroyanoCEH"
+        },
+        "refutation": {
+          "actor": "machine",
+          "tool": "Claude",
+          "identity": "Claude, operated by TroyanoCEH"
+        },
+        "reporting": {
+          "actor": "machine",
+          "tool": "Claude",
+          "identity": "Claude, operated by TroyanoCEH"
+        }
+      },
+      "human_review": {
+        "performed": false
+      },
+      "independent_verification": {
+        "performed": false
+      }
+    },
+    "evidence": [
+      {
+        "id": "EV-01",
+        "name": "confirmed-self-invisible-identity/01-run-macos.json",
+        "digest": {
+          "sha256": "184ee853588886feba3be650e9b2c6a409ceef1d5305e4044069a7d0b53c8cb7"
+        }
+      },
+      {
+        "id": "EV-02",
+        "name": "confirmed-self-invisible-identity/02-run-linux.json",
+        "digest": {
+          "sha256": "db6717ccf60b9e3cd38a43de8dcac09e0db1d0780f90b6b39ea7404e722bc4ea"
+        }
+      },
+      {
+        "id": "EV-03",
+        "name": "confirmed-self-invisible-identity/03-repro.py",
+        "digest": {
+          "sha256": "7fd24d956232b048655ec013f3ae94868a585dd5f676b560eb988656cdd58b90"
+        }
+      },
+      {
+        "id": "EV-04",
+        "name": "confirmed-self-invisible-identity/04-source-excerpt.txt",
+        "digest": {
+          "sha256": "64a2a9dffc0c8cb82fe405c48226c85196f1ca96741659105b364b28b4ad9cc9"
+        }
+      }
+    ],
+    "verdict": "confirmed"
+  }
+}

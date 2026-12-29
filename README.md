@@ -118,8 +118,16 @@ image, and in none of the 3 controls. The verdict is still `rejected`: the proje
 ships that flaw on purpose, so R7 is refuted. **Reproducing a behavior does not make
 it a finding.**
 
-The other examples are illustrative. This one was executed, and its evidence is in
-the repository.
+## And one that is confirmed: a flaw in VFA itself
+
+[`confirmed-self-invisible-identity.json`](examples/v0.2/confirmed-self-invisible-identity.json)
+records a real flaw in v0.1.0 of the reference verifier. A producer could verify their
+own finding and pass as an independent party by hiding an invisible character in the
+name. It reproduced in 5 of 5 runs on two systems, survived all seven hypotheses, and
+is fixed since v0.1.1. **The first finding this format confirmed is its own.**
+
+These two examples were executed and their evidence is in the repository. The others
+are illustrative.
 
 ## What it catches
 
@@ -214,10 +222,12 @@ reference/sign_vfa.py                reference signer (Ed25519, DSSE)
 examples/v0.2/  (v0.1 kept in examples/v0.1/)
   confirmed-already-fixed.json       real weakness, already fixed upstream
   confirmed-path-traversal.json      L2, survived all seven hypotheses
+  confirmed-self-invisible-identity.json
+                                     executed for real: a flaw in v0.1.0, fixed in v0.1.1
   rejected-intended-juice-shop.json  executed for real: reproduces 3 of 3, rejected by R7
   rejected-fabricated-endpoint.json  machine-generated claim, dies at R1
   needs-validation-partial.json      honest partial work, correctly described
-examples/signed/                     the Juice Shop attestation with a real signature
+examples/signed/                     the two executed examples, with real signatures
 tests/
   run.sh                             positive, adversarial and signature suite
   negative/                          adversarial cases that must all fail

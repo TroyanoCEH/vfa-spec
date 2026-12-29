@@ -1,0 +1,163 @@
+{
+  "repo": "https://github.com/TroyanoCEH/vfa-spec",
+  "commits": {
+    "afectada": "370ff61a944b9ba5870e667b683d389cc50847f9",
+    "corregida": "afe7c9716c37b98dde57ec8ad7ca7edc2a65c697"
+  },
+  "started_at": "2026-12-29T20:08:16+00:00",
+  "host": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.9.6"
+  },
+  "script_sha256": "7fd24d956232b048655ec013f3ae94868a585dd5f676b560eb988656cdd58b90",
+  "attack_sha256": "2b63feae08e9866c3abb3f6ca0b331d92e70ac09f3fbd7dec2aa5e7ffdad3822",
+  "checks": {
+    "ataque_aceptado_en_afectada": true,
+    "mismo_nombre_rechazado_en_afectada": true,
+    "legitimo_aceptado_en_ambas": true,
+    "ataque_rechazado_en_corregida": true
+  },
+  "results": {
+    "afectada/ataque": {
+      "runs": [
+        {
+          "exit": 0,
+          "level": "level:   L2",
+          "error": null
+        },
+        {
+          "exit": 0,
+          "level": "level:   L2",
+          "error": null
+        },
+        {
+          "exit": 0,
+          "level": "level:   L2",
+          "error": null
+        },
+        {
+          "exit": 0,
+          "level": "level:   L2",
+          "error": null
+        },
+        {
+          "exit": 0,
+          "level": "level:   L2",
+          "error": null
+        }
+      ],
+      "accepted": 5
+    },
+    "afectada/control_mismo_nombre": {
+      "runs": [
+        {
+          "exit": 1,
+          "level": "level:   non-conformant",
+          "error": "ERROR   [E-V2-2] blind verifier 'agent-a@example-consulting.co' also appears as a discovery/exploitation generator; blindness is not possible"
+        },
+        {
+          "exit": 1,
+          "level": "level:   non-conformant",
+          "error": "ERROR   [E-V2-2] blind verifier 'agent-a@example-consulting.co' also appears as a discovery/exploitation generator; blindness is not possible"
+        },
+        {
+          "exit": 1,
+          "level": "level:   non-conformant",
+          "error": "ERROR   [E-V2-2] blind verifier 'agent-a@example-consulting.co' also appears as a discovery/exploitation generator; blindness is not possible"
+        }
+      ],
+      "accepted": 0
+    },
+    "afectada/control_legitimo": {
+      "runs": [
+        {
+          "exit": 0,
+          "level": "level:   L2",
+          "error": null
+        },
+        {
+          "exit": 0,
+          "level": "level:   L2",
+          "error": null
+        },
+        {
+          "exit": 0,
+          "level": "level:   L2",
+          "error": null
+        }
+      ],
+      "accepted": 3
+    },
+    "corregida/ataque": {
+      "runs": [
+        {
+          "exit": 1,
+          "level": "level:   non-conformant",
+          "error": "ERROR   [E-V2-2] blind verifier 'agent-a@example-consulting.co\\u200b' also appears as the discovery generator; blindness is not possible"
+        },
+        {
+          "exit": 1,
+          "level": "level:   non-conformant",
+          "error": "ERROR   [E-V2-2] blind verifier 'agent-a@example-consulting.co\\u200b' also appears as the discovery generator; blindness is not possible"
+        },
+        {
+          "exit": 1,
+          "level": "level:   non-conformant",
+          "error": "ERROR   [E-V2-2] blind verifier 'agent-a@example-consulting.co\\u200b' also appears as the discovery generator; blindness is not possible"
+        },
+        {
+          "exit": 1,
+          "level": "level:   non-conformant",
+          "error": "ERROR   [E-V2-2] blind verifier 'agent-a@example-consulting.co\\u200b' also appears as the discovery generator; blindness is not possible"
+        },
+        {
+          "exit": 1,
+          "level": "level:   non-conformant",
+          "error": "ERROR   [E-V2-2] blind verifier 'agent-a@example-consulting.co\\u200b' also appears as the discovery generator; blindness is not possible"
+        }
+      ],
+      "accepted": 0
+    },
+    "corregida/control_mismo_nombre": {
+      "runs": [
+        {
+          "exit": 1,
+          "level": "level:   non-conformant",
+          "error": "ERROR   [E-V2-2] blind verifier 'agent-a@example-consulting.co' also appears as the discovery generator; blindness is not possible"
+        },
+        {
+          "exit": 1,
+          "level": "level:   non-conformant",
+          "error": "ERROR   [E-V2-2] blind verifier 'agent-a@example-consulting.co' also appears as the discovery generator; blindness is not possible"
+        },
+        {
+          "exit": 1,
+          "level": "level:   non-conformant",
+          "error": "ERROR   [E-V2-2] blind verifier 'agent-a@example-consulting.co' also appears as the discovery generator; blindness is not possible"
+        }
+      ],
+      "accepted": 0
+    },
+    "corregida/control_legitimo": {
+      "runs": [
+        {
+          "exit": 0,
+          "level": "level:   L2  (signature assumed, not verified)",
+          "error": null
+        },
+        {
+          "exit": 0,
+          "level": "level:   L2  (signature assumed, not verified)",
+          "error": null
+        },
+        {
+          "exit": 0,
+          "level": "level:   L2  (signature assumed, not verified)",
+          "error": null
+        }
+      ],
+      "accepted": 3
+    }
+  }
+}
