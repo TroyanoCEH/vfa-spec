@@ -1,5 +1,5 @@
-Add the first executed example: reproduced 3 of 3, still rejected
+Add a plain-language guide in Spanish
 
-A DOM XSS in OWASP Juice Shop fires every time, and the attestation rejects it
-because the project ships that flaw on purpose (R7). Includes the evidence, the
-test case and a real signature. The specification does not change.
+README.es.md explains what VFA is for, walks through the Juice Shop example and
+shows how to verify and sign. Also corrects two outdated lines in README.md. The
+specification does not change.

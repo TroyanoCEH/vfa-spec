@@ -1,6 +1,8 @@
 # VFA — Verified Finding Attestation
 
-**A portable, machine-verifiable record that a security finding was actually validated.**
+**[Léelo en español](README.es.md)**
+
+**A portable, machine-verifiable record of how a security finding was validated.**
 
 Spec version 0.2.0 (draft) · Specification CC BY 4.0 · Reference implementation Apache 2.0
 
@@ -195,7 +197,7 @@ Open questions for v0.3 are listed at the end of [`SPEC.md`](SPEC.md).
 **Most useful critique right now:**
 
 1. Are R1–R7 the right seven? What real finding class escapes them?
-2. Is the mandatory set (R1, R2, R6) too strict for low-severity reports, or
+2. Is the confirming set (R1, R2, R4, R6) too strict for low-severity reports, or
    not strict enough?
 3. Should `coverage` be per-finding or a separate engagement-level attestation?
 4. What breaks when this meets an actual triage queue at volume?
@@ -205,14 +207,17 @@ Open questions for v0.3 are listed at the end of [`SPEC.md`](SPEC.md).
 ```
 SPEC.md                              normative specification
 README.md                            this file
+README.es.md                         plain-language guide in Spanish
 schema/vfa-v0.*.schema.json          JSON Schema per version (Draft 2020-12)
 reference/verify_vfa.py              reference verifier
 reference/sign_vfa.py                reference signer (Ed25519, DSSE)
 examples/v0.2/  (v0.1 kept in examples/v0.1/)
   confirmed-already-fixed.json       real weakness, already fixed upstream
   confirmed-path-traversal.json      L2, survived all seven hypotheses
+  rejected-intended-juice-shop.json  executed for real: reproduces 3 of 3, rejected by R7
   rejected-fabricated-endpoint.json  machine-generated claim, dies at R1
   needs-validation-partial.json      honest partial work, correctly described
+examples/signed/                     the Juice Shop attestation with a real signature
 tests/
   run.sh                             positive, adversarial and signature suite
   negative/                          adversarial cases that must all fail
